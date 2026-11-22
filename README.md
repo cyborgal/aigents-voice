@@ -1,20 +1,57 @@
+
 # AIGents Voice
 
-A self-service voice command center for mortgage loan officers. Built with Next.js App Router, TypeScript, Tailwind CSS, and Supabase Auth/Postgres. Existing Grok, RingCentral, n8n, Redis, and Bonzo infrastructure stays behind authenticated HTTP adapters.
+A self-service AI voice platform that helps mortgage loan officers manage leads, automate outreach, handle inbound and outbound calls, and track customer interactions from one centralized dashboard.
 
-Live app: https://aigents-voice.vercel.app · Interactive preview: https://aigents-voice.vercel.app/demo
+Built with Next.js, TypeScript, Tailwind CSS, and Supabase.
+
+**Live app:** https://aigents-voice.vercel.app  
+**Interactive demo:** https://aigents-voice.vercel.app/demo
+
+## Overview
+
+AIGents Voice makes it easy for mortgage professionals to configure and manage AI-powered calling agents without technical expertise.
+
+The platform brings together lead management, calling activity, agent configuration, and performance insights in a streamlined workspace.
+
+### Key features
+
+- **AI voice agents:** Configure agents for inbound and outbound customer conversations.
+- **Lead management:** View, organize, and initiate outreach to eligible leads.
+- **Call history:** Track conversations, call outcomes, and available summaries.
+- **Business settings:** Manage agent preferences, business information, and calling availability.
+- **Analytics dashboard:** Monitor calling activity, lead engagement, and operational performance.
+- **Secure workspaces:** Account authentication and tenant-isolated data access.
+- **Interactive demo:** Explore the platform without creating an account.
 
 ## Current status
 
-Implemented: signup/login/email callback/logout, session refresh, tenant-isolated database, saved onboarding, activation state machine, guarded test-call API, call history and detail summaries, business settings, responsive dashboard, and interactive demo preview.
+The application includes:
 
-New workspaces use explicitly labeled `demo` activation and calls. Paige Bui’s provisioned beta workspace uses the live n8n test-call webhook, restricted to the approved test number and configured calling hours. Existing n8n workflows write Bonzo leads and RingCentral call completions to Supabase. `/demo` remains a fictional preview. No billing, transcript retrieval, or recording retrieval is enabled.
+- User registration, authentication, and session management
+- Secure, tenant-isolated workspaces
+- Persistent onboarding and agent configuration
+- Agent activation and status management
+- Protected call initiation APIs
+- Lead management and call history
+- Conversation summaries and call details
+- Business settings and calling preferences
+- Responsive dashboard and interactive demo
 
-The Bonzo Leads page has a **Call Lead** action for an eligible approved test-number row. It sends only the lead UUID to the authenticated server route, which verifies workspace ownership, DNC, and the saved Bonzo ID and phone. The route is prepared to send the server-resolved Bonzo prospect ID to n8n. `CRM_LEAD_CALLS_VERIFIED` defaults to false and blocks CRM-linked dispatch until n8n independently verifies Bonzo ownership, phone, and DNC and the project owner confirms it is ready. Standalone Test Call remains live for the approved number.
+The platform supports both demonstration and live operating modes.
 
-## Local setup
+New workspaces begin in demo mode, allowing users to explore the interface and simulated calling features. Authorized workspaces can be configured for live integrations through secure backend services.
 
-Use Node 22.13+ (Node 24 recommended) and npm.
+Some features, including billing, transcript retrieval, recording access, and expanded analytics, are planned for future releases.
+
+## Local development
+
+### Requirements
+
+- Node.js 22.13+ (Node.js 24 recommended)
+- npm
+
+### Installation
 
 ```sh
 npm ci
@@ -22,54 +59,113 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. Explore http://localhost:3000/demo without an account.
+Open http://localhost:3000.
 
-Set these environment variables:
+The interactive demo is available at http://localhost:3000/demo without an account.
+
+### Environment configuration
+
+Configure the required variables in `.env.local`.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Canonical application origin; `http://localhost:3000` locally |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project API URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase key; RLS protects account data |
-| `SUPABASE_SECRET_KEY` | Server-only Supabase secret or legacy service-role key |
-| `VOICE_MODE` | `demo` by default; `live` requires all endpoints below |
-| `VOICE_API_TOKEN` | Server-only bearer token for existing voice backend |
-| `VOICE_ACTIVATE_URL` | HTTPS client registration and activation endpoint |
-| `VOICE_CALL_URL` | HTTPS outbound test-call initiation endpoint |
-| `VOICE_HISTORY_URL` | HTTPS tenant-scoped history/summary/usage endpoint |
-| `VOICE_SETTINGS_URL` | HTTPS client preferences update endpoint |
-| `VOICE_TEST_ALLOWLIST` | Comma-separated approved E.164 test numbers; required for live calls |
+| `NEXT_PUBLIC_APP_URL` | Canonical application URL |
+| `NEXT_PUBLIC_SUPABASE_URL` | Database service URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public authentication/database key |
+| `SUPABASE_SECRET_KEY` | Server-only database credentials |
+| `VOICE_MODE` | Demo or live operating mode |
+| `VOICE_API_TOKEN` | Secure backend API authentication |
+| `VOICE_ACTIVATE_URL` | Agent activation service endpoint |
+| `VOICE_CALL_URL` | Call initiation service endpoint |
+| `VOICE_HISTORY_URL` | Call history and usage service endpoint |
+| `VOICE_SETTINGS_URL` | Agent and business settings endpoint |
+| `VOICE_TEST_ALLOWLIST` | Approved test destinations |
 
-Never commit `.env.local`, Supabase secret keys, voice tokens, or borrower data. `.env.example` contains names only.
+Never commit `.env.local`, API tokens, service credentials, or customer information.
 
-## Supabase
+The `.env.example` file contains variable names only.
 
-Apply `supabase/migrations/202611080001_initial.sql` to a new project. The challenge project already has this migration applied. See [database design and verification](docs/database.md).
+## Architecture
 
-In Supabase Authentication URL Configuration:
+AIGents Voice uses a modular architecture that separates the user-facing application from its underlying voice and automation services.
 
-- Set Site URL to the deployed app origin.
-- Allow `http://localhost:3000/auth/callback` and the deployed origin's `/auth/callback`.
-- Keep email confirmation enabled. Configure SMTP for reliable delivery and external signups; Supabase's default email service has restrictions.
+### Frontend
 
-One authenticated user owns one business in this MVP. All tables have SELECT-own RLS. Browser roles cannot mutate protected business state or call records. The server validates the user with `getUser`, validates request bodies, checks origin, and derives tenant identity from the session before using the server secret key.
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Responsive, component-based interface
+
+### Authentication and data
+
+- Secure user authentication and session management
+- Tenant-isolated relational database
+- Row-level security policies
+- Server-side authorization and input validation
+
+### Voice services
+
+The application communicates with backend services through authenticated API endpoints.
+
+These services handle agent activation, call initiation, conversation events, and operational data synchronization.
+
+The integration layer is designed to support evolving voice infrastructure without requiring major changes to the application interface.
+
+See [integration documentation](docs/integrations.md) for development contracts.
+
+## Security and access control
+
+Security measures include:
+
+- Authenticated API access
+- Tenant ownership verification
+- Row-level database security
+- Server-side credential management
+- Input validation and request origin checks
+- Calling consent and eligibility checks
+- Rate limiting and duplicate-request protection
+- Restricted calling permissions during testing
+- Masked phone numbers in stored call records
+
+Sensitive operations are performed server-side. Client applications do not have direct access to privileged credentials or protected backend functionality.
+
+## Database
+
+Database schema and migrations are maintained in `supabase/migrations/`.
+
+For initial setup, apply:
+
+```text
+supabase/migrations/202611080001_initial.sql
+```
+
+See [database documentation](docs/database.md) for schema details and verification procedures.
+
+The current MVP associates each authenticated user with one business workspace.
+
+Protected data is accessible only through authorized application workflows.
 
 ## Voice integration
 
-See [provisional request/response contracts](docs/integrations.md). They are an adapter boundary, not a claim about the current n8n endpoints. Modify `src/lib/voice.ts` to map the real contract once supplied.
+Voice functionality is accessed through a dedicated backend integration layer.
 
-- Agent becomes active only after a validated positive activation response.
-- Calls require an authenticated account, active agent in the current mode, explicit recipient permission, and valid phone number.
-- Live calls also require a server allowlisted number and the account's configured calling window.
-- An atomic database reservation limits each account to one test call per 60 seconds and ten per UTC day.
-- Idempotency prevents duplicate dispatch. Unknown initiation outcomes are not automatically retried.
-- Only masked destinations are saved. Raw numbers are passed server-to-server to the voice backend.
-- Leads and call history are read from Supabase, where the existing n8n workflows write them. Refresh reloads the latest records. Initiation and RingCentral completion may have different IDs and are displayed separately.
-- Dashboard values derive from the latest 200 records. Usage snapshots are accepted by the adapter; durable provider billing totals and appointment aggregates remain to be integrated. Missing outcomes are not fabricated.
+The application supports:
+
+- Agent registration and activation
+- Secure outbound call initiation
+- Configurable calling windows
+- Lead-specific calling actions
+- Conversation activity synchronization
+- Call history and available summaries
+- Usage and performance reporting
+
+Live calling requires appropriate authorization, valid recipient information, and compliance with configured calling restrictions.
+
+The integration layer is maintained in `src/lib/voice.ts`.
 
 ## Deployment
 
-Vercel project: `aigents1/aigents-voice`. Use the Next.js preset; `vercel.json` invokes `npm run build` with Webpack (avoids a local Windows Turbopack worker failure).
+The application is deployed on Vercel and supports standard Next.js deployment workflows.
 
 ```sh
 npx vercel login
@@ -77,21 +173,52 @@ npx vercel link --project aigents-voice
 npx vercel deploy --prod --yes
 ```
 
-Set production environment values in Vercel, including the server-only Supabase secret. Use the actual deployment origin for `NEXT_PUBLIC_APP_URL`, then configure Supabase Auth redirects. Redeploy after environment changes. `scripts/configure-vercel.mjs` copies the four core local variables to the linked production environment through stdin without displaying secrets; run it only for your intended project.
+Configure production environment variables securely through the deployment platform.
 
-The GitHub plugin and local Git credentials are separate. Git pushes use Git Credential Manager. Vercel's GitHub auto-deploy requires a separate GitHub Login Connection in Vercel; direct CLI deployment works without it.
+Ensure the public application URL and authentication redirect settings match the production domain.
 
-## Validation
+Never expose server-only credentials through public environment variables.
+
+## Testing and validation
+
+Run the following commands to validate the application:
 
 ```sh
 npm test
 npm run typecheck
 npm run build
-# With local dev server running and VOICE_MODE=demo:
+```
+
+For local integration testing in demo mode:
+
+```sh
 node --env-file=.env.local scripts/smoke-test.mjs
 ```
 
-18 unit tests cover validation, calling windows/DST, consent, provider contracts, tenant identity, safe error handling, and demo/live separation. Database transaction tests verified RLS, denied browser writes, idempotency, cooldown and daily caps with rollback. The authenticated smoke test passed both locally and against the production URL. It creates and removes a disposable account and verifies login, onboarding, activation, a simulated call, history, settings, sync, CSRF/anonymous rejection, rate limiting, and logout.
+Automated tests cover:
 
-Email delivery/confirmation and real outbound calling still require live verification. Browser visual QA was interrupted by the local computer-use environment; production compilation and HTTP/API tests are independent of that limitation.
+- Authentication and session handling
+- Input validation
+- Tenant isolation
+- Calling permissions and restrictions
+- Timezone-aware calling windows
+- Rate limiting and idempotency
+- Error handling
+- Demo/live environment separation
 
+Additional production verification is required for features dependent on external services.
+
+## Roadmap
+
+- Expanded inbound and outbound voice capabilities
+- Self-service agent customization
+- Advanced conversation analytics
+- Recording and transcript management
+- Automated follow-up workflows
+- Flexible calling campaigns and scheduling
+- Usage-based billing
+- Additional CRM and business integrations
+
+---
+
+**AIGents Voice** — AI-powered conversations, simplified.
