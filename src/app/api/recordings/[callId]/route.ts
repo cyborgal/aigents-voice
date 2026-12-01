@@ -32,7 +32,8 @@ export async function GET(_request: Request, context: { params: Promise<{ callId
     const isLegacyRecording = /^\d+\/\d+\.mp3$/.test(call.recording_path);
     const isOpenAIRecording = call.voice_provider === 'openai' &&
       typeof call.attempt_id === 'string' && /^voice_[a-zA-Z0-9_-]+$/.test(call.attempt_id) &&
-      call.recording_path === `${user.id}/openai/${call.attempt_id}.wav`;
+      (call.recording_path === `${user.id}/openai/${call.attempt_id}.wav` ||
+       call.recording_path === `${user.id}/openai/${call.attempt_id}.mp3`);
     if (!isLegacyRecording && !isOpenAIRecording) {
       return NextResponse.json({ error: 'Recording unavailable.' }, { status: 422, headers: { 'Cache-Control': 'no-store' } });
     }
