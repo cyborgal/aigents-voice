@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: { params: Promise<{ callId
     // Verify call ownership using the logged-in user's RLS-scoped client.
     const { data: call, error } = await supabase
       .from('calls')
-      .select('id,recording_path,mode')
+      .select('id,recording_path,mode,voice_provider,attempt_id')
       .eq('id', callId)
       .eq('user_id', user.id)
       .eq('mode', 'live')
@@ -29,7 +29,11 @@ export async function GET(_request: Request, context: { params: Promise<{ callId
 
     // Storage paths are written by our n8n backend, never supplied by the caller.
     // Fail closed on unexpected paths rather than generating a signed URL.
-    if (!/^\d+\/\d+\.mp3$/.test(call.recording_path)) {
+    const isLegacyRecording = /^\d+\/\d+\.mp3$/.test(call.recording_path);
+    const isOpenAIRecording = call.voice_provider === 'openai' &&
+      typeof call.attempt_id === 'string' && /^voice_[a-zA-Z0-9_-]+$/.test(call.attempt_id) &&
+      call.recording_path === `${user.id}/openai/${call.attempt_id}.wav`;
+    if (!isLegacyRecording && !isOpenAIRecording) {
       return NextResponse.json({ error: 'Recording unavailable.' }, { status: 422, headers: { 'Cache-Control': 'no-store' } });
     }
 
